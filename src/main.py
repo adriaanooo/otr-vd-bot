@@ -13,7 +13,7 @@ load_dotenv()
 
 TOKEN = os.getenv('DISCORD_TOKEN')
 GUILDIDS = [discord.Object(id=725485701411635210), discord.Object(id=1573385664676757795)]
-SHEET = connect_to_sheet('1hzS7VQsyYnxTaS062iN5p3LBpTRd7qUE0c6AZafEM5s')
+SHEET = connect_to_sheet('SHEET_ID')
 SECTIONS = {
     "kpis": ("Current KPIs", get_kpis),
     "general": ("General Info", get_general_info),
