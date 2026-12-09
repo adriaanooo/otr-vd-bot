@@ -12,7 +12,7 @@ from sheet_reader import *
 load_dotenv()
 
 TOKEN = os.getenv('DISCORD_TOKEN')
-GUILDID = discord.Object(id=725485701411635210)
+GUILDIDS = [discord.Object(id=725485701411635210), discord.Object(id=1573385664676757795)]
 SHEET = connect_to_sheet('1hzS7VQsyYnxTaS062iN5p3LBpTRd7qUE0c6AZafEM5s')
 SECTIONS = {
     "kpis": ("Current KPIs", get_kpis),
@@ -32,8 +32,9 @@ class VDBot(commands.Bot):
     async def setup_hook(self):
         
         # Allows slash commands
-        self.tree.copy_global_to(guild=GUILDID)
-        await self.tree.sync(guild=GUILDID)
+        for guildid in GUILDIDS:
+            self.tree.copy_global_to(guild=guildid)
+            await self.tree.sync(guild=guildid)
 
         meeting_reminder.start()
 
