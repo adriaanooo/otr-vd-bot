@@ -23,6 +23,7 @@ SECTIONS = {
 # Hopefully this works
 TZ = datetime.timezone(datetime.timedelta(hours=-5))
 VD_MEET_TIME = datetime.time(hour=16, minute=30, tzinfo=TZ)
+VD_MEET_DAY = 6
 
 class VDBot(commands.Bot):
     def __init__(self):
@@ -77,8 +78,8 @@ async def f27info(interaction: discord.Interaction, info_type: app_commands.Choi
 @tasks.loop(time=VD_MEET_TIME)
 async def meeting_reminder():
     channel = bot.get_channel(1573386362072080454)
-    if channel:
-        await channel.send("VD Meet in **30 minutes**.")
+    if channel and datetime.datetime.now(TZ).weekday() == VD_MEET_DAY:
+        await channel.send("<@1574080876734578788> VD Meet in **30 minutes**. Please make sure your slides are updated.")
 
         
 # Ensures the meeting reminder task doesn't start until it has connected to Discord
