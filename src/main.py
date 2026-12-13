@@ -13,12 +13,7 @@ load_dotenv()
 
 TOKEN = os.getenv('DISCORD_TOKEN')
 GUILDIDS = [discord.Object(id=725485701411635210), discord.Object(id=1573385664676757795)]
-SHEET = connect_to_sheet('SHEET_ID')
-SECTIONS = {
-    "kpis": ("Current KPIs", get_kpis),
-    "general": ("General Info", get_general_info),
-    "sus": ("Suspension Info", get_sus_info),
-}
+SHEET = connect_to_sheet(os.getenv('SHEET_ID'))
 
 # Hopefully this works
 TZ = datetime.timezone(datetime.timedelta(hours=-5))
@@ -48,32 +43,67 @@ bot = VDBot()
 async def on_ready():
     print(f"Logged in as {bot.user} (ID: {bot.user.id})")
 
+
 # This chunk of code is for the 'f27info' slash command
-# It basically runs a getter function based on the selected info type
 @bot.tree.command(name='f27info', description='Shows vehicle info from the sheet')
-@app_commands.describe(info_type="Which info to show")
-@app_commands.rename(info_type="type")
-@app_commands.choices(info_type=[
-    app_commands.Choice(name="KPIs", value="kpis"),
-    app_commands.Choice(name="General", value="general"),
-    app_commands.Choice(name="Suspension", value="sus"),
-])
-async def f27info(interaction: discord.Interaction, info_type: app_commands.Choice[str]):
+async def f27info(interaction: discord.Interaction):
     # Tells Discord a slash command was recieved
     await interaction.response.defer()
 
     # The to thread function prevents Discord from timing out while the getter function reads the
     # sheet
-    title, getter = SECTIONS[info_type.value]
-    data = await asyncio.to_thread(getter, SHEET)
+    general_items, kpi_items, sus_items = await asyncio.to_thread(get_info, SHEET)
 
-    lines = "\n".join(f"{k}: {v}" for k, v in data.items())
-    text = f"__**{title}:**__\n\n{lines}\n\n*If not accurate, update sheet ID*"
+    # Embeded message
+    embed = discord.Embed(
+        title="Up-to-Date Vehicle Specifications",
+        description="Summary of general vehicle info, suspension info, and KPIs",
+        url=os.getenv('SHEET_LINK'),
+        color=discord.Color.orange(),
+        timestamp=datetime.datetime.now(datetime.timezone.utc)
+    )
 
-    # If the text exceeds Discord's message limit, it splits into 2 messages
-    await interaction.followup.send(text[:2000])
+    embed.set_author(
+        name=interaction.user.display_name,
+        icon_url=interaction.user.display_avatar.url
+    )
+
+    logo_img = discord.File('./OTRLogo.jpg', filename='OTRLogo.jpg')
+    banner_img = discord.File('./F27WindTunnel.jpg', filename='F27WindTunnel.jpg')
+
+    embed.set_thumbnail(url='attachment://OTRLogo.jpg')
+    embed.set_image(url='attachment://F27WindTunnel.jpg')
+
+    embed.add_field(
+        name='General Info', value='General vehicle specs.', inline=False
+    )
+
+    for key, val in general_items.items():
+        embed.add_field(
+            name=key, value=val, inline=True
+        )
+
+    embed.add_field(
+        name='Suspension Info', value='General suspension specs.', inline=False
+    )
+
+    for key, val in sus_items.items():
+        embed.add_field(
+            name=key, value=val, inline=True
+        )
+
+    embed.add_field(
+        name='KPIs', value='Important vehicle balance and performance metrics.', inline=False
+    )
+
+    for key, val in kpi_items.items():
+        embed.add_field(
+            name=key, value=val, inline=True
+        )
+
+    await interaction.followup.send(embed=embed, files=[logo_img, banner_img])
     
-    
+
 # A looping task for the VD meeting time reminder
 @tasks.loop(time=VD_MEET_TIME)
 async def meeting_reminder():
